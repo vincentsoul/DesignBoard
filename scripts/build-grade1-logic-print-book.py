@@ -174,7 +174,7 @@ def build(output, assets, *, color=False):
     p('果盒里的果子拿了又放，慢慢想从最后一步倒着找回原来的数量。'
       '接着，他们遇见一串藏在图形里的数字密码。到了纸艺工坊，'
       '一张对折的纸剪开再展开，两边会变成什么样？')
-    p('先在图里找找小火车和纸鸟，再翻开目录，和三个伙伴一起出发吧！')
+    p('找找小火车和纸鸟，再和伙伴一起换角度、比办法、查理由吧！')
     p('姓名 ____________________    班级 ____________________', 15, before=16)
     p('原创配套教材', 11, before=8)
 
@@ -205,7 +205,7 @@ def build(output, assets, *, color=False):
 
         page(label, lesson['title'] + '  示范与跟练')
         if lesson['title'] == '找规律':
-            p('○ ○ △   ／   ○ ○ △   ／   ○ ○ □', 24, after=16)
+            p('○ ○ △   ／   ○ ○ △   ／   ○ ○（ ）', 24, after=16)
             p('每一组：两个圆，一个三角。', 16, after=12)
         else:
             pic(f'diagram-{i+1}')
@@ -213,9 +213,9 @@ def build(output, assets, *, color=False):
         p(lesson['example'])
         h('换你来')
         p(lesson['follow'].removeprefix('换你来：'))
-        ruled(4)
+        ruled(3)
         h('说说我的办法')
-        p('我先看到了什么？我是怎么检查答案的？')
+        p(lesson['reflection'])
         ruled(2)
 
         for group in range(2):
@@ -250,11 +250,11 @@ def build(output, assets, *, color=False):
         p(lesson['followanswer'])
         h('分层练习答案')
         for n, answer in enumerate(lesson['ans'], 1):
-            p(f'{n}  {answer}')
+            p(f'{n}  {answer}', 12)
         h('备课材料')
-        p(lesson['materials'])
+        p(lesson['materials'], 12)
         h('教学提示')
-        p(lesson['parent'])
+        p(lesson['parent'], 12)
         h('课堂追问与检查')
         p(lesson['teaching']['questions'], 12)
         p('易错点：' + lesson['teaching']['pitfall'], 12)
@@ -269,11 +269,12 @@ def build(output, assets, *, color=False):
 
     page('教师参考', '教师备注与参考资料')
     h('怎样用这本书')
+    p('每讲先完成基础，再选一道题换角度：比较两种方法、改变一个条件，或听懂同伴的理由。不强求每题多解；不同答案也必须符合题目条件。', 12)
     p('每讲建议 35 分钟：故事与回顾 3 分钟，动手探索 8 分钟，例题与跟练 8 分钟，分层练习 10 分钟，交流与课末检查 6 分钟。时间可按孩子表现调整。', 12)
     p('每讲六页，含两页基础巩固共 8 题，可分两次各做 4 题。先用基础题建立信心，再选综合练习第 1、2 题；能说明理由后再选第 3、4 题，第 5 题选做。允许摆、画、指、说，不必一次全做完。', 12)
     p('开课先看孩子能否对应数到 10、比较多少并用实物做简单加减。遇到困难就减小数量。小括号、分的换算、两位数密码不作本册共同达标要求；半数还原只在能把实物分成相同两份后尝试。', 12)
     h('参考资料')
-    p('本书为原创配套教材。故事、题目与图示独立编写，教学组织参考以下公开资料。')
+    p('本书为原创配套教材，教学组织参考以下公开资料。', 12)
     for n, ref in enumerate(data['references'], 1):
         para = p(f'{n}  {ref["title"]}', 11, before=5, after=2)
         para.runs[0].bold = True
