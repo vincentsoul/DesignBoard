@@ -154,7 +154,7 @@ def build(output, assets, *, color=False):
         if level == '挑战':
             level = '挑战选做'
         h(f'{n}  {level}')
-        if i == 0 and n in grids:
+        if lesson['title'] == '九宫格推理' and n in grids:
             p(prompt.split('\n')[0])
             grid(grids[n], second=n == 5)
         else:
@@ -167,7 +167,7 @@ def build(output, assets, *, color=False):
         max_height=8)
     h('游园会的探险地图')
     p('「游园会快开场啦！」小兔米米拉上小狐点点和小龟慢慢。'
-      '刚到旅馆，风就吹乱了九宫格里的房间卡。补好卡片，他们沿着花灯小路往前走。'
+      '刚到工坊，他们就看见一条没排完的花边，圆和三角里藏着什么规律呢？接好花边，他们沿着花灯小路往前走。'
       '米米数灯，点点数灯与灯之间的路段，谁数得多？')
     p('小火车也在等他们。车厢间少了加号和减号，补对了才能发车。'
       '到了森林小店，三个伙伴又得看价签、付钱，还要数清找回的钱。')
@@ -191,6 +191,8 @@ def build(output, assets, *, color=False):
         label = f'第 {i+1} 讲'
         page(label + '  故事与方法', lesson['title'], chapter=True)
         story_art = ROOT / 'docs/assets/grade1-forest-scenes' / f'scene-{i+1}.png'
+        if lesson['title'] == '找规律':
+            story_art = ROOT / 'docs/assets/grade1-forest-scenes/scene-7.png'
         pic(f'scene-{i+1}', source=story_art if story_art.exists() else None)
         p(lesson['dialogue'], after=11)
         h('今天的任务')
@@ -202,7 +204,11 @@ def build(output, assets, *, color=False):
             p(f'{n}  {step}', after=4)
 
         page(label, lesson['title'] + '  示范与跟练')
-        pic(f'diagram-{i+1}')
+        if lesson['title'] == '找规律':
+            p('○ ○ △   ／   ○ ○ △   ／   ○ ○ □', 24, after=16)
+            p('每一组：两个圆，一个三角。', 16, after=12)
+        else:
+            pic(f'diagram-{i+1}')
         h('跟着想一想')
         p(lesson['example'])
         h('换你来')
