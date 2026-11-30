@@ -180,12 +180,11 @@ def build(output, assets, *, color=False):
 
     page('开始探险', '目录', chapter=True)
     for i, lesson in enumerate(lessons):
-        row = p(f'第 {i+1} 讲  {lesson["title"]}\t{3 + i*6}', 14, after=9)
+        row = p(f'第 {i+1} 讲  {lesson["title"]}\t{3 + i*9}', 14, after=9)
         row.paragraph_format.tab_stops.add_tab_stop(Cm(16.3), WD_TAB_ALIGNMENT.RIGHT)
-    row = p('参考答案与教学提示\t45', 14, after=9)
+    row = p('教师备注与参考资料\t66', 14)
     row.paragraph_format.tab_stops.add_tab_stop(Cm(16.3), WD_TAB_ALIGNMENT.RIGHT)
-    row = p('教师备注与参考资料\t59', 14)
-    row.paragraph_format.tab_stops.add_tab_stop(Cm(16.3), WD_TAB_ALIGNMENT.RIGHT)
+    p('每讲练习后附本章答案与解释，包括开放题参考及活动说明。', 12, before=12)
 
     for i, lesson in enumerate(lessons):
         label = f'第 {i+1} 讲'
@@ -244,34 +243,34 @@ def build(output, assets, *, color=False):
         p('我今天学会了什么？可以写下来，也可以画出来。', 12)
         ruled(2)
 
-    for i, lesson in enumerate(lessons):
-        page(f'教师参考  第 {i+1} 讲', lesson['title'], chapter=i == 0)
-        h('换你来')
-        p(lesson['followanswer'])
-        h('分层练习答案')
-        for n, answer in enumerate(lesson['ans'], 1):
-            p(f'{n}  {answer}', 12)
-        h('备课材料')
-        p(lesson['materials'], 12)
-        h('教学提示')
-        p(lesson['parent'], 12)
-        h('课堂追问与检查')
-        p(lesson['teaching']['questions'], 12)
-        p('易错点：' + lesson['teaching']['pitfall'], 12)
-        p('课末口头检查：' + lesson['teaching']['exit'], 12)
-        page(f'教师参考  第 {i+1} 讲  基础巩固', '基础答案与鼓励建议')
+        page(label + '  答案与解释', lesson['title'] + '  基础巩固解析')
+        p('先尝试，再核对。做法不同也可以，关键是符合题目条件并能解释。', 12)
         for n, (_, answer) in enumerate(lesson['basics'], 1):
-            p(f'基础 {n}  {answer}')
-        h('怎样给出正反馈')
-        p(lesson['basic_praise'])
-        p('先请孩子独立试，再按需要给学具或一个提示。核对后，说出他具体做对的一步。答错时先保留做对的部分，重摆或重画后，让孩子再独立试一道同类题。', 12)
-        p('两页基础题可分次使用：课堂选 4 题，下一次课复习再选 4 题。孩子已熟练时可以少做；暂时困难时停留在基础，不赶进阶。', 12)
+            h(f'基础 {n}')
+            p(answer, 13)
+
+        page(label + '  答案与解释', lesson['title'] + '  跟练与综合解析')
+        h('换你来')
+        p(lesson['followanswer'], 13)
+        for n, answer in enumerate(lesson['ans'], 1):
+            h(f'综合 {n}' + ('  挑战选做' if n == 5 else ''))
+            p(answer, 13)
+
+        h('教师提示')
+        p('学具：' + lesson['materials'], 11)
+        p('易错点：' + lesson['teaching']['pitfall'], 11)
+        p(lesson['basic_praise'], 11)
+
+        page(label + '  答案与解释', lesson['title'] + '  探索与交流参考')
+        for title, answer in lesson['chapter_discussion_answers']:
+            h(title)
+            p(answer, 12)
 
     page('教师参考', '教师备注与参考资料')
     h('怎样用这本书')
     p('每讲先完成基础，再选一道题换角度：比较两种方法、改变一个条件，或听懂同伴的理由。不强求每题多解；不同答案也必须符合题目条件。', 12)
     p('每讲建议 35 分钟：故事与回顾 3 分钟，动手探索 8 分钟，例题与跟练 8 分钟，分层练习 10 分钟，交流与课末检查 6 分钟。时间可按孩子表现调整。', 12)
-    p('每讲六页，含两页基础巩固共 8 题，可分两次各做 4 题。先用基础题建立信心，再选综合练习第 1、2 题；能说明理由后再选第 3、4 题，第 5 题选做。允许摆、画、指、说，不必一次全做完。', 12)
+    p('每讲六页学习与练习，后附三页答案与解释；两页基础巩固共 8 题，可分两次各做 4 题。先用基础题建立信心，再选综合练习第 1、2 题；能说明理由后再选第 3、4 题，第 5 题选做。允许摆、画、指、说，不必一次全做完。', 12)
     p('开课先看孩子能否对应数到 10、比较多少并用实物做简单加减。遇到困难就减小数量。小括号、分的换算、两位数密码不作本册共同达标要求；半数还原只在能把实物分成相同两份后尝试。', 12)
     h('参考资料')
     p('本书为原创配套教材，教学组织参考以下公开资料。', 12)
