@@ -40,7 +40,7 @@ def build(output, assets, *, color=False):
 
     for name, size, before, after in [
         ('Normal', 14, 0, 7), ('Title', 34, 0, 12),
-        ('Heading 1', 24, 0, 12), ('Heading 2', 16, 9, 5),
+        ('Heading 1', 24, 0, 14), ('Heading 2', 16, 12, 6),
     ]:
         style = doc.styles[name]
         style.font.name = 'Arial Unicode MS'
@@ -52,7 +52,7 @@ def build(output, assets, *, color=False):
             fonts.attrib.pop(qn('w:' + key), None)
         fmt = style.paragraph_format
         fmt.space_before, fmt.space_after = Pt(before), Pt(after)
-        fmt.line_spacing = 1.1
+        fmt.line_spacing = 1.16
     for el in doc.styles.element.xpath('.//w:pBdr'):
         el.getparent().remove(el)
     footer = sec.footer.paragraphs[0]
@@ -166,25 +166,20 @@ def build(output, assets, *, color=False):
     pic('三个伙伴走向森林游园会', source=ROOT / 'docs/assets/grade1-forest-cover.png',
         max_height=8)
     h('游园会的探险地图')
-    p('「游园会快开场啦！」小兔米米拉上小狐点点和小龟慢慢。'
-      '刚到工坊，他们就看见一条没排完的花边，圆和三角里藏着什么规律呢？接好花边，他们沿着花灯小路往前走。'
-      '米米数灯，点点数灯与灯之间的路段，谁数得多？')
-    p('小火车也在等他们。车厢间少了加号和减号，补对了才能发车。'
-      '到了森林小店，三个伙伴又得看价签、付钱，还要数清找回的钱。')
-    p('果盒里的果子拿了又放，慢慢想从最后一步倒着找回原来的数量。'
-      '接着，他们遇见一串藏在图形里的数字密码。到了纸艺工坊，'
-      '一张对折的纸剪开再展开，两边会变成什么样？')
+    p('「游园会开场啦！」米米、点点和慢慢出发了。先去工坊接花边：圆和三角，该怎样接下去？')
+    p('沿着花灯小路，数数灯和路段。再给小火车选好加减号，去森林小店试着付钱、找零。')
+    p('果子拿了又放，怎样找回原来的数量？图形里藏着什么数字？最后去纸艺工坊，猜猜对折的纸展开会变成什么样。')
     p('找找小火车和纸鸟，再和伙伴一起换角度、比办法、查理由吧！')
     p('姓名 ____________________    班级 ____________________', 15, before=16)
     p('原创配套教材', 11, before=8)
 
     page('开始探险', '目录', chapter=True)
     for i, lesson in enumerate(lessons):
-        row = p(f'第 {i+1} 讲  {lesson["title"]}\t{3 + i*9}', 14, after=9)
+        row = p(f'第 {i+1} 讲  {lesson["title"]}\t{3 + i*10}', 14, after=9)
         row.paragraph_format.tab_stops.add_tab_stop(Cm(16.3), WD_TAB_ALIGNMENT.RIGHT)
-    row = p('教师备注与参考资料\t66', 14)
+    row = p('教师备注与参考资料\t73', 14)
     row.paragraph_format.tab_stops.add_tab_stop(Cm(16.3), WD_TAB_ALIGNMENT.RIGHT)
-    p('每讲练习后附本章答案与解释，包括开放题参考及活动说明。', 12, before=12)
+    p('每讲后附儿童答案与解释，教师说明另页标注。', 12, before=12)
 
     for i, lesson in enumerate(lessons):
         label = f'第 {i+1} 讲'
@@ -220,11 +215,11 @@ def build(output, assets, *, color=False):
         for group in range(2):
             page(label, lesson['title'] + '  基础巩固' + ('一' if group == 0 else '二'))
             encouragement = '我能做到了' if group == 0 else '再试一次更熟练'
-            p(encouragement + '。每次可以只做 4 题。可以摆、画或说，老师也可以帮忙读题。', 12)
+            p(encouragement + '。每次做 4 题，可以摆、画、说。', 13)
             for n in range(group * 4, group * 4 + 4):
                 h(f'基础 {n+1}')
                 p(lesson['basics'][n][0])
-                ruled(1, height=32)
+                ruled(1, height=28)
             h('看看我的进步')
             p(lesson['basic_feedback'][group], 12)
             p('我可以：□ 自己完成  □ 借助学具完成  □ 再试一次', 12)
@@ -239,14 +234,13 @@ def build(output, assets, *, color=False):
             question(i, lesson, n)
         h('动手活动')
         p(lesson['game'])
-        h('我的发现')
-        p('我今天学会了什么？可以写下来，也可以画出来。', 12)
-        ruled(2)
 
         page(label + '  答案与解释', lesson['title'] + '  基础巩固解析')
         p('先尝试，再核对。做法不同也可以，关键是符合题目条件并能解释。', 12)
         for n, (_, answer) in enumerate(lesson['basics'], 1):
-            h(f'基础 {n}')
+            para = p(f'基础 {n}', 14, before=8, after=4)
+            para.runs[0].bold = True
+            para.paragraph_format.keep_with_next = True
             p(answer, 13)
 
         page(label + '  答案与解释', lesson['title'] + '  跟练与综合解析')
@@ -256,22 +250,34 @@ def build(output, assets, *, color=False):
             h(f'综合 {n}' + ('  挑战选做' if n == 5 else ''))
             p(answer, 13)
 
-        h('教师提示')
-        p('学具：' + lesson['materials'], 11)
-        p('易错点：' + lesson['teaching']['pitfall'], 11)
-        p(lesson['basic_praise'], 11)
 
-        page(label + '  答案与解释', lesson['title'] + '  探索与交流参考')
-        for title, answer in lesson['chapter_discussion_answers']:
+        page(label + '  答案与解释', lesson['title'] + '  看图想一想')
+        p(lesson['child_visual'], 18, after=16)
+        for title, answer in zip(['换个角度看', '换个办法试', '比一比再检查'], lesson['child_review']):
             h(title)
-            p(answer, 12)
+            p(answer, 15, after=14)
+        h('我的发现')
+        p('指着图，说说你学会了什么。也可以画下来。', 14)
+        ruled(2)
+
+        page(label + '  供老师阅读', lesson['title'] + '  教学说明')
+        for title, answer in lesson['chapter_discussion_answers']:
+            para = p(title, 13, before=8, after=4)
+            para.runs[0].bold = True
+            para.paragraph_format.keep_with_next = True
+            para = p(answer, 11, after=5)
+            para.paragraph_format.line_spacing = 1.1
+        para = p('备课与观察', 13, before=8, after=4)
+        para.runs[0].bold = True
+        p(lesson['teaching']['pitfall'], 11)
+        p(lesson['basic_praise'], 11)
 
     page('教师参考', '教师备注与参考资料')
     h('怎样用这本书')
     p('每讲先完成基础，再选一道题换角度：比较两种方法、改变一个条件，或听懂同伴的理由。不强求每题多解；不同答案也必须符合题目条件。', 12)
     p('每讲建议 35 分钟：故事与回顾 3 分钟，动手探索 8 分钟，例题与跟练 8 分钟，分层练习 10 分钟，交流与课末检查 6 分钟。时间可按孩子表现调整。', 12)
-    p('每讲六页学习与练习，后附三页答案与解释；两页基础巩固共 8 题，可分两次各做 4 题。先用基础题建立信心，再选综合练习第 1、2 题；能说明理由后再选第 3、4 题，第 5 题选做。允许摆、画、指、说，不必一次全做完。', 12)
-    p('开课先看孩子能否对应数到 10、比较多少并用实物做简单加减。遇到困难就减小数量。小括号、分的换算、两位数密码不作本册共同达标要求；半数还原只在能把实物分成相同两份后尝试。', 12)
+    p('每讲六页学习练习，后附三页儿童答案与回顾、一页教师说明。基础题分次各做 4 题；再按表现选综合题，挑战题选做。允许摆、画、说，不必全做完。', 12)
+    p('先观察数数、比较多少和实物加减。遇到困难就减小数量。小括号、分的换算、两位数密码不作共同要求；半数问题只在会等分后选做。', 12)
     h('参考资料')
     p('本书为原创配套教材，教学组织参考以下公开资料。', 12)
     for n, ref in enumerate(data['references'], 1):
