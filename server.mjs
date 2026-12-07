@@ -19,7 +19,7 @@ const MIME = {
   '.ico': 'image/x-icon',
 };
 const MAX_BODY = 30 * 1024 * 1024;
-const PUBLIC_FILES = new Set(['index.html', 'editor.html', 'portal.css', 'styles.css', 'src/portal.js', 'src/model.js', 'src/clipboard.js', 'src/sync.js', 'src/board.js', 'src/board-ops.mjs', 'src/icons.js', 'src/io.js', 'src/viewport.js', 'prototypes/level-design/index.html', 'prototypes/level-design/cloud.js', 'prototypes/mvmap-zh/index.html', 'prototypes/mvmap-zh/manual.html', 'prototypes/mvmap-zh/sync.js', ...['index.html', 'style.css', 'app.js', 'model.js', 'storage.js', 'preview3d.js', 'room-grid.js', 'manual.html'].map(file => 'prototypes/lenneth-map/' + file)]);
+const PUBLIC_FILES = new Set(['index.html', 'editor.html', 'portal.css', 'styles.css', 'src/portal.js', 'src/model.js', 'src/clipboard.js', 'src/sync.js', 'src/board.js', 'src/board-ops.mjs', 'src/icons.js', 'src/io.js', 'src/viewport.js', 'prototypes/level-design/index.html', 'prototypes/level-design/cloud.js', 'prototypes/level-design/study.html', 'prototypes/level-design/study.js', 'prototypes/mvmap-zh/index.html', 'prototypes/mvmap-zh/manual.html', 'prototypes/mvmap-zh/sync.js', ...['index.html', 'style.css', 'app.js', 'model.js', 'storage.js', 'preview3d.js', 'room-grid.js', 'manual.html'].map(file => 'prototypes/lenneth-map/' + file)]);
 
 function sendJson(res, status, body) {
   res.writeHead(status, { 'content-type': MIME['.json'], 'cache-control': 'no-store' });
@@ -88,7 +88,7 @@ async function serveStatic(req, res, root) {
   }
   if (pathname === '/') pathname = '/index.html';
   if (pathname === '/level-design/') pathname = '/prototypes/level-design/index.html';
-  if (pathname === '/level-design/cloud.js') pathname = '/prototypes/level-design/cloud.js';
+  if (['/level-design/cloud.js', '/level-design/study.html', '/level-design/study.js'].includes(pathname)) pathname = '/prototypes' + pathname;
   if (pathname === '/mvmap' || pathname === '/mvmap/') pathname = '/prototypes/mvmap-zh/index.html';
   if (pathname === '/mvmap/manual.html') pathname = '/prototypes/mvmap-zh/manual.html';
   if (pathname === '/mvmap/sync.js') pathname = '/prototypes/mvmap-zh/sync.js';
@@ -126,6 +126,16 @@ export function createCanvasroomServer({ root = projectRoot, boardsDir, authConf
       return doc;
     },
   });
+  const studyTaskId = /^(0[1-9]|1[0-6])$/;
+  const studyTasks = createMVMapStore(path.join(store.dir, 'level-study'), {
+    validate(doc, id) {
+      if (!studyTaskId.test(id) || doc?.id !== id ||
+          (doc.checkedAt !== null && (!Number.isSafeInteger(doc.checkedAt) || doc.checkedAt < 0 || doc.checkedAt > 8.64e15))) {
+        throw Object.assign(new Error('打卡记录无效'), { status: 400 });
+      }
+      return doc;
+    },
+  });
   const maps = createMVMapStore(path.join(store.dir, 'mvmap'));
   return http.createServer(async (req, res) => {
     try {
@@ -158,7 +168,7 @@ export function createCanvasroomServer({ root = projectRoot, boardsDir, authConf
         return sendJson(res, 200, { loggedOut: true });
       }
       if (auth && !auth.user(req)) {
-        if (['/level-design', '/level-design/', '/prototypes/level-design/index.html'].includes(pathname)) {
+        if (['/level-design', '/level-design/', '/prototypes/level-design/index.html', '/level-design/study.html', '/prototypes/level-design/study.html'].includes(pathname)) {
           res.writeHead(302, { location: '/', 'cache-control': 'no-store' }).end();
           return;
         }
@@ -170,6 +180,23 @@ export function createCanvasroomServer({ root = projectRoot, boardsDir, authConf
       if (pathname === '/level-design' || pathname === '/prototypes/level-design/index.html') {
         res.writeHead(302, { location: '/level-design/' }).end();
         return;
+      }
+      if (pathname === '/api/level-study' && req.method === 'GET') {
+        return sendJson(res, 200, { tasks: await studyTasks.all() });
+      }
+      if (pathname.startsWith('/api/level-study/')) {
+        const id = pathname.slice('/api/level-study/'.length);
+        if (!studyTaskId.test(id)) return sendJson(res, 404, { error: '任务不存在' });
+        if (req.method !== 'PUT') return sendJson(res, 405, { error: 'Method not allowed' });
+        const { completed, baseRevision } = await readJsonBody(req, 4096) ?? {};
+        if (typeof completed !== 'boolean') return sendJson(res, 400, { error: '打卡状态无效' });
+        const doc = { id, checkedAt: completed ? Date.now() : null };
+        try {
+          return sendJson(res, 200, { doc, ...await studyTasks.put(id, doc, baseRevision) });
+        } catch (error) {
+          if (error.status === 409) return sendJson(res, 409, { error: '任务已在其他设备更新' });
+          throw error;
+        }
       }
       if (pathname === '/api/level-design-projects' && req.method === 'GET') {
         const projects = (await levelProjects.all()).map(({ doc: { id, name, updated } }) => ({ id, name, updated }));

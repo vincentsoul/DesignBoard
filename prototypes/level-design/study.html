@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>关卡战斗制作实战 · 学习打卡</title>
+<style>
+:root { color-scheme:light; font:16px/1.65 system-ui,sans-serif; color:#162a29; background:#f2f6f4 }
+body { margin:0 }
+main { max-width:950px; margin:auto; padding:24px clamp(14px,4vw,36px) 64px }
+header,.module { padding:clamp(16px,4vw,32px); background:white; border:1px solid #dae5df; border-radius:16px; margin:18px 0 }
+h1,h2,h3,p { margin:0 0 .55em }
+h1 { font-size:clamp(28px,6vw,48px); line-height:1.15 }
+small,time { color:#49635d; font-size:.8rem; font-weight:500 }
+nav { display:flex; flex-wrap:wrap; gap:.6rem 1.2rem; margin-top:1rem }
+a { color:#056651; text-underline-offset:.2em }
+.task { border-top:1px solid #dae5df; padding:1rem 0 }
+.task:last-child { padding-bottom:0 }
+dl { display:grid; grid-template-columns:max-content 1fr; gap:.2rem 1rem; margin:.6rem 0 }
+dd { margin:0 }
+dt { font-weight:700 }
+label { display:inline-flex; align-items:center; flex-wrap:wrap; gap:.5rem; min-height:44px; font-weight:600 }
+input { width:1.15rem; height:1.15rem; accent-color:#08765e }
+progress { width:min(100%,360px); accent-color:#08765e }
+#status { min-height:1.65em; margin:.35rem 0 }
+@media print { nav,.back,#status,#retry { display:none } .task { break-inside:avoid } }
+</style>
+<script type="module" src="./study.js"></script>
+</head>
+<body>
+<main>
+  <a class="back" href="/">制作工具首页</a> · <a class="back" href="/level-design/">关卡设计工具箱</a>
+  <header>
+    <h1>关卡战斗制作实战</h1>
+    <p>用 UE5 蓝图制作原创单人关卡《信号站》。从维修通道进入，穿过中庭，启动终端并撤离。成品目标为 3–5 分钟，包含两条路线、两个交战段和一个干扰技能。</p>
+    <p>建议用 6 周完成，每周预留 5–7 小时。先按教程跟做，再按验收项检查，完成一项勾一项。可以取消勾选重新练习。</p>
+    <strong id="count">共 16 项任务</strong><br>
+    <progress aria-label="课程打卡进度" max="16" value="0"></progress>
+    <p id="status" role="status">登录工具台可加载 NAS 打卡进度。</p>
+    <button id="retry" type="button" hidden>重新加载进度</button>
+    <nav aria-label="课程目录"><a href="#space">关卡空间设计</a><a href="#combat">关卡战斗设计</a><a href="#blockout">白模快速搭建</a><a href="#implementation">编辑器制作角色和技能</a><a href="#playtest">跑测与细节打磨</a></nav>
+  </header>
+  <section id="space" class="module">
+  <h2>关卡空间设计 <small>第 1 周</small></h2>
+  <p>确定目标、动线与尺度，交付可用于白模的平面图。</p>
+  <ul class="resources"><li><a href="https://book.leveldesignbook.com/process/layout" target="_blank" rel="noopener noreferrer">The Level Design Book · Layout（英文）</a></li></ul>
+  <article class="task">
+  <h3>写关卡简报 <small>45 分钟</small></h3>
+  <p>写下开场、终端目标、撤离条件。把关卡拆为维修通道、中庭、终端室、撤离门，并为每区写一句玩家任务和一种可观察行为。</p>
+  <dl><dt>提交物</dt><dd>一页简报</dd><dt>验收</dt><dd>读者能复述目标、关键转折和通关条件。</dd></dl>
+  <label><input type="checkbox" data-task="01" disabled> 达到验收标准，完成打卡 <time></time></label>
+</article>
+<article class="task">
+  <h3>画路线与视线 <small>90 分钟</small></h3>
+  <p>先画主路，再画侧路与汇合点。用不同线型标路线和第一眼视线。给中庭设一个可辨认的地标，标注入口、楼梯、高差和门的开向。</p>
+  <dl><dt>提交物</dt><dd>带图例的俯视图</dd><dt>验收</dt><dd>两条路线都能到达终端，玩家在岔路口能看出各自区别。</dd></dl>
+  <label><input type="checkbox" data-task="02" disabled> 达到验收标准，完成打卡 <time></time></label>
+</article>
+<article class="task">
+  <h3>做纸面走查 <small>60 分钟</small></h3>
+  <p>逐段模拟进场、转向和回看。请一位未看过方案的同伴在图上画路线，记录其第一次犹豫的位置和原因，调整一处地标或路口。</p>
+  <dl><dt>提交物</dt><dd>修订平面图和一条走查记录</dd><dt>验收</dt><dd>修订前后的变化能对应到一个具体的迷路风险。</dd></dl>
+  <label><input type="checkbox" data-task="03" disabled> 达到验收标准，完成打卡 <time></time></label>
+</article>
+</section>
+<section id="combat" class="module">
+  <h2>关卡战斗设计 <small>第 2 周</small></h2>
+  <p>设计两个交战段，明确玩家选择、触发条件和重开规则。</p>
+  <ul class="resources"><li><a href="https://book.leveldesignbook.com/learning/projects/classic-combat" target="_blank" rel="noopener noreferrer">The Level Design Book · Classic Combat（英文）</a></li></ul>
+  <article class="task">
+  <h3>设计中庭交战 <small>90 分钟</small></h3>
+  <p>给巡逻机器人标注初始位置和循环动线。分别写出主路与侧路入场时，玩家第一眼能掌握的信息和可选行动。</p>
+  <dl><dt>提交物</dt><dd>中庭交战卡</dd><dt>验收</dt><dd>两条路线具有不同的可读性和行动选项，入场有观察时间。</dd></dl>
+  <label><input type="checkbox" data-task="04" disabled> 达到验收标准，完成打卡 <time></time></label>
+</article>
+<article class="task">
+  <h3>设计终端交战 <small>90 分钟</small></h3>
+  <p>写出启动终端、增援出现、撤离门开启的顺序。标出出现区域和撤离方向提示，写清玩家提前到门口时会看到什么。</p>
+  <dl><dt>提交物</dt><dd>终端事件卡</dd><dt>验收</dt><dd>启动终端后，玩家知道目标已更新并能找到撤离方向。</dd></dl>
+  <label><input type="checkbox" data-task="05" disabled> 达到验收标准，完成打卡 <time></time></label>
+</article>
+<article class="task">
+  <h3>推演状态与重试 <small>60 分钟</small></h3>
+  <p>画未触发、进行中、完成和失败四个状态。逐一演练重复交互、提前到达撤离门、触发后失败重开。</p>
+  <dl><dt>提交物</dt><dd>状态图与三条边界用例</dd><dt>验收</dt><dd>每个分支都有明确结果，重开时敌人与关卡状态可复位。</dd></dl>
+  <label><input type="checkbox" data-task="06" disabled> 达到验收标准，完成打卡 <time></time></label>
+</article>
+</section>
+<section id="blockout" class="module">
+  <h2>白模快速搭建 <small>第 3 周</small></h2>
+  <p>搭出两条可跑通的路线，并用实际玩家视角验证几何尺度。</p>
+  <ul class="resources"><li><a href="https://dev.epicgames.com/documentation/zh-cn/unreal-engine/designer-01-project-setup-and-level-blockout-in-unreal-engine" target="_blank" rel="noopener noreferrer">Epic · 项目设置与关卡粗模搭建（中文）</a></li><li><a href="https://dev.epicgames.com/documentation/unreal-engine/modeling-mode-quick-start-in-unreal-engine?lang=zh-CN" target="_blank" rel="noopener noreferrer">Epic · 建模模式快速入门（中文）</a></li></ul>
+  <article class="task">
+  <h3>建练习地图与尺度样板 <small>60 分钟</small></h3>
+  <p>新建 UE5 第一人称项目和独立练习地图。用基础盒体搭一组门框、转角、坡道和楼梯，从玩家出生点进入实测碰撞与通过性。</p>
+  <dl><dt>提交物</dt><dd>尺度测试区和尺寸记录</dd><dt>验收</dt><dd>门框、坡道、楼梯可通过，并记录了可直接复用的尺寸。</dd></dl>
+  <label><input type="checkbox" data-task="07" disabled> 达到验收标准，完成打卡 <time></time></label>
+</article>
+<article class="task">
+  <h3>搭主路与侧路 <small>120 分钟</small></h3>
+  <p>先连接出生、终端和出口，再加侧路和汇合点。用颜色区分交互件与边界，每完成一个空间就播放检查下一目的地是否可见。</p>
+  <dl><dt>提交物</dt><dd>白模地图 v1</dd><dt>验收</dt><dd>两条路线均可抵达终端和出口，侧路与主路可辨认。</dd></dl>
+  <label><input type="checkbox" data-task="08" disabled> 达到验收标准，完成打卡 <time></time></label>
+</article>
+<article class="task">
+  <h3>跑图并修订 <small>90 分钟</small></h3>
+  <p>用默认移动参数跑完两条路线。分别记录用时、停顿点、碰撞和视角遮挡，修改一处布局后按相同路线重测。</p>
+  <dl><dt>提交物</dt><dd>白模地图 v2 和前后对照</dd><dt>验收</dt><dd>能展示一处修改如何改善通过性、用时或目标辨识。</dd></dl>
+  <label><input type="checkbox" data-task="09" disabled> 达到验收标准，完成打卡 <time></time></label>
+</article>
+</section>
+<section id="implementation" class="module">
+  <h2>编辑器制作角色和技能 <small>第 4–5 周</small></h2>
+  <p>完成角色、机器人、干扰技能和可重玩的关卡闭环。</p>
+  <ul class="resources"><li><a href="https://dev.epicgames.com/documentation/unreal-engine/blueprint-foundations?lang=zh-CN" target="_blank" rel="noopener noreferrer">Epic · 蓝图基础（中文）</a></li><li><a href="https://dev.epicgames.com/documentation/en-us/unreal-engine/behavior-tree-in-unreal-engine---quick-start-guide" target="_blank" rel="noopener noreferrer">Epic · 行为树快速入门（英文）</a></li><li><a href="https://dev.epicgames.com/documentation/unreal-engine/understanding-the-unreal-engine-gameplay-ability-system?lang=zh-CN" target="_blank" rel="noopener noreferrer">Epic · Gameplay 技能系统（中文，进阶）</a></li></ul>
+  <article class="task">
+  <h3>接通玩家生命与重开 <small>90 分钟</small></h3>
+  <p>沿用模板移动。添加当前生命、最大生命、受击事件和失败状态。搭建小测试房，用测试伤害逐步把生命降到零，再测试关卡重开。</p>
+  <dl><dt>提交物</dt><dd>可受击和重开的玩家蓝图</dd><dt>验收</dt><dd>生命值到零只触发一次失败，重开恢复满生命。</dd></dl>
+  <label><input type="checkbox" data-task="10" disabled> 达到验收标准，完成打卡 <time></time></label>
+</article>
+<article class="task">
+  <h3>制作机器人行为 <small>120 分钟</small></h3>
+  <p>在测试房配置导航区域和两个巡逻点。接入感知与行为树，测试巡逻、发现、追击和失效，再把实例放入中庭。</p>
+  <dl><dt>提交物</dt><dd>机器人蓝图、行为树和关卡实例</dd><dt>验收</dt><dd>机器人能按路点行动，能在发现玩家后转换状态，失效后停止行动。</dd></dl>
+  <label><input type="checkbox" data-task="11" disabled> 达到验收标准，完成打卡 <time></time></label>
+</article>
+<article class="task">
+  <h3>制作干扰脉冲 <small>120 分钟</small></h3>
+  <p>绑定输入事件，检测技能范围内的机器人，施加定时停机并显示冷却反馈。将范围、停机时间和冷却暴露为参数。</p>
+  <dl><dt>提交物</dt><dd>技能蓝图和技能测试记录</dd><dt>验收</dt><dd>范围内生效，范围外保持原状态，冷却内连续按键不会重复触发。</dd></dl>
+  <label><input type="checkbox" data-task="12" disabled> 达到验收标准，完成打卡 <time></time></label>
+</article>
+<article class="task">
+  <h3>联调终端与撤离 <small>120 分钟</small></h3>
+  <p>连接终端交互、增援生成和撤离门状态。让终端交互只提交一次，显示新目标。分别跑主路、侧路和失败重开。</p>
+  <dl><dt>提交物</dt><dd>完整可玩的关卡流程</dd><dt>验收</dt><dd>两条路都能通关，重开恢复终端、敌人、门和技能初始状态。</dd></dl>
+  <label><input type="checkbox" data-task="13" disabled> 达到验收标准，完成打卡 <time></time></label>
+</article>
+</section>
+<section id="playtest" class="module">
+  <h2>跑测与细节打磨 <small>第 6 周</small></h2>
+  <p>用观察记录修订关卡，再按同一用例复测并录制成品。</p>
+  <ul class="resources"><li><a href="https://book.leveldesignbook.com/process/blockout/playtesting" target="_blank" rel="noopener noreferrer">The Level Design Book · Playtesting（英文）</a></li><li><a href="https://dev.epicgames.com/documentation/unreal-engine/blueprint-debugger-in-unreal-engine?lang=zh-CN" target="_blank" rel="noopener noreferrer">Epic · 蓝图调试器（中文）</a></li></ul>
+  <article class="task">
+  <h3>自测与定位问题 <small>75 分钟</small></h3>
+  <p>以主路、侧路、提前到门、重复交互、技能冷却和失败重开为六条用例，逐条写下操作、期望和实际结果。用断点检查异常节点和状态值。</p>
+  <dl><dt>提交物</dt><dd>六条自测记录</dd><dt>验收</dt><dd>异常项都有可复现步骤和关卡位置。</dd></dl>
+  <label><input type="checkbox" data-task="14" disabled> 达到验收标准，完成打卡 <time></time></label>
+</article>
+<article class="task">
+  <h3>组织盲测 <small>90 分钟</small></h3>
+  <p>让 2–3 位同伴独立试玩，只给键位与目标。记录首选路线、首次到终端耗时、犹豫点、技能是否使用。结束后问他们哪一步最不清楚。</p>
+  <dl><dt>提交物</dt><dd>试玩观察表</dd><dt>验收</dt><dd>每轮有原始记录，并提炼出优先处理的问题。</dd></dl>
+  <label><input type="checkbox" data-task="15" disabled> 达到验收标准，完成打卡 <time></time></label>
+</article>
+<article class="task">
+  <h3>修复、复测与录制 <small>120 分钟</small></h3>
+  <p>先修流程阻断，再调目标引导与反馈。按原用例重跑，保存修改前后的现象，录制一次从出生到撤离的完整通关。</p>
+  <dl><dt>提交物</dt><dd>最终地图、复测表和通关录像</dd><dt>验收</dt><dd>主路和侧路可通关，失败可重开，重复交互不会重复生成增援。</dd></dl>
+  <label><input type="checkbox" data-task="16" disabled> 达到验收标准，完成打卡 <time></time></label>
+</article>
+</section>
+</main>
+</body>
+</html>
