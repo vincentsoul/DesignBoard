@@ -5,6 +5,7 @@ COPY --chown=node:node package.json server.mjs mcp-server.mjs index.html editor.
 COPY --chown=node:node src ./src
 COPY --chown=node:node prototypes/mvmap-zh ./prototypes/mvmap-zh
 COPY --chown=node:node prototypes/lenneth-map ./prototypes/lenneth-map
+COPY --chown=node:node prototypes/level-design ./prototypes/level-design
 RUN mkdir -p /data/boards && chown -R node:node /data
 USER node
 EXPOSE 4173

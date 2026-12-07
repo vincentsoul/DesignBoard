@@ -19,7 +19,7 @@ const MIME = {
   '.ico': 'image/x-icon',
 };
 const MAX_BODY = 30 * 1024 * 1024;
-const PUBLIC_FILES = new Set(['index.html', 'editor.html', 'portal.css', 'styles.css', 'src/portal.js', 'src/model.js', 'src/clipboard.js', 'src/sync.js', 'src/board.js', 'src/board-ops.mjs', 'src/icons.js', 'src/io.js', 'src/viewport.js', 'prototypes/mvmap-zh/index.html', 'prototypes/mvmap-zh/manual.html', 'prototypes/mvmap-zh/sync.js', ...['index.html', 'style.css', 'app.js', 'model.js', 'storage.js', 'preview3d.js', 'room-grid.js', 'manual.html'].map(file => 'prototypes/lenneth-map/' + file)]);
+const PUBLIC_FILES = new Set(['index.html', 'editor.html', 'portal.css', 'styles.css', 'src/portal.js', 'src/model.js', 'src/clipboard.js', 'src/sync.js', 'src/board.js', 'src/board-ops.mjs', 'src/icons.js', 'src/io.js', 'src/viewport.js', 'prototypes/level-design/index.html', 'prototypes/level-design/cloud.js', 'prototypes/mvmap-zh/index.html', 'prototypes/mvmap-zh/manual.html', 'prototypes/mvmap-zh/sync.js', ...['index.html', 'style.css', 'app.js', 'model.js', 'storage.js', 'preview3d.js', 'room-grid.js', 'manual.html'].map(file => 'prototypes/lenneth-map/' + file)]);
 
 function sendJson(res, status, body) {
   res.writeHead(status, { 'content-type': MIME['.json'], 'cache-control': 'no-store' });
@@ -87,6 +87,8 @@ async function serveStatic(req, res, root) {
     return;
   }
   if (pathname === '/') pathname = '/index.html';
+  if (pathname === '/level-design/') pathname = '/prototypes/level-design/index.html';
+  if (pathname === '/level-design/cloud.js') pathname = '/prototypes/level-design/cloud.js';
   if (pathname === '/mvmap' || pathname === '/mvmap/') pathname = '/prototypes/mvmap-zh/index.html';
   if (pathname === '/mvmap/manual.html') pathname = '/prototypes/mvmap-zh/manual.html';
   if (pathname === '/mvmap/sync.js') pathname = '/prototypes/mvmap-zh/sync.js';
@@ -112,6 +114,18 @@ export function createCanvasroomServer({ root = projectRoot, boardsDir, authConf
   const store = createBoardStore(boardsDir ?? boardsDirPath());
   const auth = createAuth(authConfig, { secure: secureCookie, trustProxy });
   const lennethMaps = createMVMapStore(path.join(store.dir, 'lennethmap'), { validate: validateProject });
+  const levelProjects = createMVMapStore(path.join(store.dir, 'level-design'), {
+    validate(doc, id) {
+      const project = doc?.project;
+      if (doc?.id !== id || typeof doc?.name !== 'string' || !doc.name.trim() ||
+          doc.name.length > 120 || !Number.isSafeInteger(doc.updated) ||
+          project?.format !== 'level-spatial-editor' || !Number.isSafeInteger(project.version) ||
+          !Array.isArray(project.documents) || project.documents.length > 30) {
+        throw Object.assign(new Error('关卡工程格式无效'), { status: 400 });
+      }
+      return doc;
+    },
+  });
   const maps = createMVMapStore(path.join(store.dir, 'mvmap'));
   return http.createServer(async (req, res) => {
     try {
@@ -144,11 +158,35 @@ export function createCanvasroomServer({ root = projectRoot, boardsDir, authConf
         return sendJson(res, 200, { loggedOut: true });
       }
       if (auth && !auth.user(req)) {
+        if (['/level-design', '/level-design/', '/prototypes/level-design/index.html'].includes(pathname)) {
+          res.writeHead(302, { location: '/', 'cache-control': 'no-store' }).end();
+          return;
+        }
         if (pathname === '/lenneth-map' || pathname === '/lenneth-map/' || pathname === '/lenneth-map/index.html' || pathname === '/prototypes/lenneth-map/index.html' || pathname === '/editor.html' || pathname === '/mvmap' || pathname === '/mvmap/' || pathname === '/mvmap/index.html' || pathname === '/prototypes/mvmap-zh/index.html') { res.writeHead(302, { location: '/', 'cache-control': 'no-store' }).end(); return; }
         if (pathname.startsWith('/api/')) return sendJson(res, 401, { error: '请先登录' });
       }
       if (pathname === '/lenneth-map' || pathname === '/lenneth-map/index.html' || pathname === '/prototypes/lenneth-map/index.html') { res.writeHead(302, { location: '/lenneth-map/' }).end(); return; }
       if (pathname === '/mvmap' || pathname === '/mvmap/index.html' || pathname === '/prototypes/mvmap-zh/index.html') { res.writeHead(302, { location: '/mvmap/' }).end(); return; }
+      if (pathname === '/level-design' || pathname === '/prototypes/level-design/index.html') {
+        res.writeHead(302, { location: '/level-design/' }).end();
+        return;
+      }
+      if (pathname === '/api/level-design-projects' && req.method === 'GET') {
+        const projects = (await levelProjects.all()).map(({ doc: { id, name, updated } }) => ({ id, name, updated }));
+        return sendJson(res, 200, { projects });
+      }
+      if (pathname.startsWith('/api/level-design-projects/')) {
+        const id = pathname.slice('/api/level-design-projects/'.length);
+        if (req.method === 'GET') {
+          const result = await levelProjects.read(id);
+          return sendJson(res, result.doc ? 200 : 404, result);
+        }
+        if (req.method === 'PUT') {
+          const { doc, baseRevision } = await readJsonBody(req);
+          return sendJson(res, 200, await levelProjects.put(id, doc, baseRevision));
+        }
+        return sendJson(res, 405, { error: 'Method not allowed' });
+      }
       for (const [endpoint, mapStore] of [['/api/mvmaps', maps], ['/api/lennethmaps', lennethMaps]]) {
         if (pathname === endpoint && req.method === 'GET') return sendJson(res, 200, { maps: await mapStore.all() });
         if (!pathname.startsWith(endpoint + '/')) continue;
