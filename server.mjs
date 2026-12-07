@@ -7,6 +7,7 @@ import { boardsDirPath, createBoardStore, projectRoot } from './src/board-store.
 import { createMVMapStore } from './src/mvmap-store.mjs';
 import { validateProject } from './prototypes/lenneth-map/model.js';
 import { createAuth, loadAuthConfig } from './src/auth.mjs';
+import { createRecoveryStore } from './src/auth-recovery.mjs';
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -112,7 +113,7 @@ async function serveStatic(req, res, root) {
 export function createCanvasroomServer({ root = projectRoot, boardsDir, authConfig = loadAuthConfig(), secureCookie = process.env.CANVASROOM_SECURE_COOKIE !== '0', trustProxy = process.env.CANVASROOM_TRUST_PROXY === '1' } = {}) {
   const resolvedRoot = path.resolve(root);
   const store = createBoardStore(boardsDir ?? boardsDirPath());
-  const auth = createAuth(authConfig, { secure: secureCookie, trustProxy });
+  const auth = createAuth(authConfig, { secure: secureCookie, trustProxy, recoveryStore: createRecoveryStore(store.dir) });
   const lennethMaps = createMVMapStore(path.join(store.dir, 'lennethmap'), { validate: validateProject });
   const levelProjects = createMVMapStore(path.join(store.dir, 'level-design'), {
     validate(doc, id) {
@@ -161,6 +162,11 @@ export function createCanvasroomServer({ root = projectRoot, boardsDir, authConf
       if (pathname === '/api/auth/login' && req.method === 'POST') {
         if (!auth) return sendJson(res, 200, { enabled: false });
         const { status, ...result } = await auth.login(req, res, await readJsonBody(req, 8192));
+        return sendJson(res, status, result);
+      }
+      if (pathname === '/api/auth/reset' && req.method === 'POST') {
+        if (!auth) return sendJson(res, 404, { error: '密码恢复未启用' });
+        const { status, ...result } = await auth.reset(res, await readJsonBody(req, 8192));
         return sendJson(res, status, result);
       }
       if (pathname === '/api/auth/logout' && req.method === 'POST') {

@@ -6,7 +6,7 @@ async function api(path, method = 'GET', body) {
   const response = await fetch(path, { method, cache: 'no-store', headers: body ? { 'content-type': 'application/json' } : undefined, body: body ? JSON.stringify(body) : undefined });
   const data = await response.json();
   if (!response.ok) {
-    if (response.status === 401 && path !== '/api/auth/login') showLogin('登录已过期，请重新登录');
+    if (response.status === 401 && !['/api/auth/login', '/api/auth/reset'].includes(path)) showLogin('登录已过期，请重新登录');
     throw new Error(data.error || '请求失败，请稍后重试');
   }
   return data;
@@ -68,7 +68,7 @@ async function refresh() {
   finally { loading = false; $('#refresh-button').disabled = false; $('#list-status').textContent = ''; }
 }
 $('#login-form').addEventListener('submit', async (event) => {
-  event.preventDefault(); const button = $('#login-submit'); button.disabled = true; button.textContent = '正在登录…'; $('#login-error').textContent = '';
+  event.preventDefault(); $('#login-notice').textContent = ''; const button = $('#login-submit'); button.disabled = true; button.textContent = '正在登录…'; $('#login-error').textContent = '';
   try {
     const data = await api('/api/auth/login', 'POST', { username: $('#username').value.trim(), password: $('#password').value });
     showBoards(data.username); await refresh();
@@ -77,6 +77,42 @@ $('#login-form').addEventListener('submit', async (event) => {
 });
 $('#toggle-password').addEventListener('click', () => {
   const visible = $('#password').type === 'password'; $('#password').type = visible ? 'text' : 'password'; $('#toggle-password').textContent = visible ? '隐藏' : '显示'; $('#toggle-password').setAttribute('aria-label', visible ? '隐藏密码' : '显示密码'); $('#toggle-password').setAttribute('aria-pressed', String(visible));
+});
+const resetDialog = $('#reset-dialog');
+const resetForm = $('#reset-form');
+const resetSubmit = $('#reset-submit');
+$('#forgot-password').addEventListener('click', () => resetDialog.showModal());
+$('#close-reset').addEventListener('click', () => resetDialog.close());
+resetDialog.addEventListener('close', () => {
+  resetForm.reset();
+  $('#reset-error').textContent = '';
+});
+resetDialog.addEventListener('cancel', (event) => {
+  if (resetSubmit.disabled) event.preventDefault();
+});
+resetForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const error = $('#reset-error');
+  const password = $('#reset-password').value;
+  error.textContent = '';
+  if (password !== $('#confirm-password').value) {
+    error.textContent = '两次输入的密码不一致';
+    return;
+  }
+  resetSubmit.disabled = true;
+  $('#close-reset').disabled = true;
+  try {
+    await api('/api/auth/reset', 'POST', { code: $('#recovery-code').value.trim(), password });
+    resetDialog.close();
+    showLogin();
+    $('#login-notice').textContent = '密码已重置，请使用新密码登录。';
+    $('#password').focus();
+  } catch (failure) {
+    error.textContent = failure.message;
+  } finally {
+    resetSubmit.disabled = false;
+    $('#close-reset').disabled = false;
+  }
 });
 $('#logout-button').addEventListener('click', async () => {
   const button = $('#logout-button'); button.disabled = true;

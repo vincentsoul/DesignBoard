@@ -1,12 +1,16 @@
 import { randomBytes, scrypt, timingSafeEqual, createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { promisify } from 'node:util';
+import { hashRecoveryCode, recoveryCodePattern } from './auth-recovery.mjs';
 
 const derive = promisify(scrypt);
 const digest = (value) => createHash('sha256').update(value).digest();
 const COOKIE = 'canvasroom_session';
 const TTL = 12 * 60 * 60 * 1000;
 const WINDOW = 15 * 60 * 1000;
+
+const validPasswordRecord = record => typeof record?.salt === 'string' && /^[a-f0-9]{64}$/.test(record.salt) &&
+  typeof record.passwordHash === 'string' && /^[a-f0-9]{128}$/.test(record.passwordHash);
 
 export function loadAuthConfig() {
   const file = process.env.CANVASROOM_AUTH_FILE;
@@ -15,14 +19,17 @@ export function loadAuthConfig() {
     return null;
   }
   const config = JSON.parse(readFileSync(file, 'utf8'));
-  if (typeof config.username !== 'string' || !config.username || !/^[a-f0-9]{64}$/.test(config.salt) || !/^[a-f0-9]{128}$/.test(config.passwordHash)) {
+  if (typeof config.username !== 'string' || !config.username || !validPasswordRecord(config)) {
     throw new Error('Invalid authentication configuration');
   }
   return config;
 }
 
-export function createAuth(config, { secure = true, trustProxy = false } = {}) {
+export function createAuth(config, { secure = true, trustProxy = false, recoveryStore } = {}) {
   if (!config) return null;
+  let password = recoveryStore?.readPassword() ?? config;
+  if (!validPasswordRecord(password)) throw new Error('Invalid stored password');
+  let resetting = false;
   const sessions = new Map();
   const attempts = new Map();
   function token(req) {
@@ -55,8 +62,9 @@ export function createAuth(config, { secure = true, trustProxy = false } = {}) {
       if (!body || typeof body.username !== 'string' || typeof body.password !== 'string' || body.password.length > 256 || body.username.length > 128) {
         return { status: 400, error: '请输入用户名和密码' };
       }
-      const actual = await derive(body.password, config.salt, 64);
-      if (!timingSafeEqual(actual, Buffer.from(config.passwordHash, 'hex')) || !timingSafeEqual(digest(body.username), digest(config.username))) {
+      const credential = password;
+      const actual = await derive(body.password, credential.salt, 64);
+      if (credential !== password || !timingSafeEqual(actual, Buffer.from(credential.passwordHash, 'hex')) || !timingSafeEqual(digest(body.username), digest(config.username))) {
         return { status: 401, error: '用户名或密码不正确' };
       }
       attempts.delete(ip);
@@ -68,6 +76,38 @@ export function createAuth(config, { secure = true, trustProxy = false } = {}) {
       sessions.set(digest(value).toString('hex'), now + TTL);
       res.setHeader('Set-Cookie', cookie(value));
       return { status: 200, username: config.username };
+    },
+    async reset(res, body) {
+      if (!recoveryStore) return { status: 404, error: '密码恢复未启用' };
+      if (typeof body?.code !== 'string' || !recoveryCodePattern.test(body.code) ||
+          typeof body.password !== 'string' || body.password.length < 12 || body.password.length > 256 || !body.password.trim()) {
+        return { status: 400, error: '请输入有效的恢复码和 12–256 字符的新密码' };
+      }
+      if (resetting) return { status: 409, error: '另一条重置请求正在处理，请稍后重试' };
+      const hash = hashRecoveryCode(body.code);
+      const invalidCode = { status: 401, error: '恢复码无效、已过期或已使用' };
+      const codeMatches = () => {
+        const code = recoveryStore.readCode();
+        return code && typeof code.hash === 'string' && /^[a-f0-9]{64}$/.test(code.hash) &&
+          Number.isSafeInteger(code.expiresAt) && code.expiresAt > Date.now() && password.usedCodeHash !== hash &&
+          timingSafeEqual(Buffer.from(hash, 'hex'), Buffer.from(code.hash, 'hex'));
+      };
+      if (!codeMatches()) return invalidCode;
+      resetting = true;
+      try {
+        const salt = randomBytes(32).toString('hex');
+        const passwordHash = (await derive(body.password, salt, 64)).toString('hex');
+        if (!codeMatches()) return invalidCode;
+        const record = { salt, passwordHash, usedCodeHash: hash };
+        recoveryStore.savePassword(record);
+        password = record;
+        sessions.clear();
+        attempts.clear();
+        res.setHeader('Set-Cookie', cookie(''));
+        return { status: 200, reset: true };
+      } finally {
+        resetting = false;
+      }
     },
     logout(req, res) {
       const key = token(req);

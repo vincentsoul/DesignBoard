@@ -170,3 +170,13 @@ The tests cover the document model, board operations, the board file store, the 
 首页新增 `/lenneth-map/`，用于设计《北欧女神：蕾娜斯》式横版房间、前后景通路和机关条件。支持显式六向出口、AND/OR 条件、单向落下、4× 室内灰盒、可旋转 3D 空间预览、可达性预览、JSON/PNG 和 NAS 同步。内置地图为原创结构示例，不是原作关卡复刻。章节和难度仅为元数据；不模拟角色物理和旋转机关。
 
 [调研与完整说明](prototypes/lenneth-map/manual.html)。数据存放在现有数据卷的 `lennethmap/` 子目录，复用既有登录和并发冲突保护，与白板及 MVMap 分开。
+
+### 忘记 DesignBoard 密码
+
+在 NAS 的 DesignBoard Compose 项目目录（当前部署为 `/home/admin/designboard`）执行：
+
+```sh
+sudo docker compose exec designboard node src/auth-recovery.mjs issue
+```
+
+复制终端显示的恢复码，在登录页点击「忘记密码」，填入恢复码并设置至少 12 个字符的新密码。恢复码 15 分钟内有效且只能使用一次，生成新码会让上一个失效。密码重置会注销现有会话。新密码的哈希保存在数据卷的 `.auth-recovery/` 目录，随卷备份；恢复生产数据卷时也会还原该快照中的登录凭据状态。

@@ -28,10 +28,11 @@
       <form id="login-form">
         <label for="username">用户名</label><input id="username" name="username" autocomplete="username" placeholder="输入用户名" value="admin" required maxlength="128" />
         <label for="password">密码</label><div class="password-field"><input id="password" name="password" type="password" autocomplete="current-password" placeholder="输入白板密码" required maxlength="256" /><button id="toggle-password" type="button" aria-label="显示密码" aria-pressed="false">显示</button></div>
+        <p id="login-notice" role="status"></p>
         <p id="login-error" class="error" role="alert"></p>
         <button id="login-submit" class="primary" type="submit">进入我的空间 <span aria-hidden="true">→</span></button>
       </form>
-      <p class="login-foot">使用你的白板专用账号登录</p>
+      <p class="login-foot"><button id="forgot-password" type="button" class="quiet">忘记密码</button></p>
     </section>
   </main>
   <main id="boards-view" class="boards-layout" hidden>
@@ -43,6 +44,18 @@
     <div id="board-grid" class="board-grid"></div>
     <div id="empty-state" class="empty-state" hidden><span aria-hidden="true">＋</span><h2 id="empty-title">第一张白板，从这里开始</h2><p id="empty-copy" class="muted">点击“新建白板”，记录你的第一个想法。</p></div>
   </main>
+  <dialog id="reset-dialog" aria-labelledby="reset-title">
+    <form id="reset-form">
+      <div class="dialog-heading"><h2 id="reset-title">重置密码</h2><button id="close-reset" type="button" class="quiet" aria-label="关闭">×</button></div>
+      <p class="muted">在飞牛 NAS 的 <code>/home/admin/designboard</code> 目录执行下方命令生成恢复码。恢复码有效期为 15 分钟，仅可使用一次。</p>
+      <pre><code>sudo docker compose exec designboard node src/auth-recovery.mjs issue</code></pre>
+      <label for="recovery-code">恢复码</label><input id="recovery-code" type="password" autocomplete="off" maxlength="43" required />
+      <label for="reset-password">新密码（至少 12 个字符）</label><input id="reset-password" type="password" autocomplete="new-password" minlength="12" maxlength="256" required />
+      <label for="confirm-password">再次输入新密码</label><input id="confirm-password" type="password" autocomplete="new-password" minlength="12" maxlength="256" required />
+      <p id="reset-error" class="error" role="alert"></p>
+      <button id="reset-submit" class="primary" type="submit">重置密码</button>
+    </form>
+  </dialog>
   <dialog id="create-dialog"><form id="create-form"><div class="dialog-heading"><h2>新建白板</h2><button id="close-create" type="button" class="quiet" aria-label="关闭">×</button></div><p class="muted">给你的新想法起个名字。</p><label for="new-board-name">白板名称</label><input id="new-board-name" autocomplete="off" maxlength="120" placeholder="例如：新产品灵感" required /><p id="create-error" class="error" role="alert"></p><button id="create-submit" class="primary" type="submit">创建并打开 →</button></form></dialog>
   <footer class="site-footer">DesignBoard <span>·</span> 把灵感留住，让想法发生。</footer>
 </body>
