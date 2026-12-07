@@ -110,7 +110,14 @@ async function serveStatic(req, res, root) {
   res.end(await readFile(file));
 }
 
-export function createCanvasroomServer({ root = projectRoot, boardsDir, authConfig = loadAuthConfig(), secureCookie = process.env.CANVASROOM_SECURE_COOKIE !== '0', trustProxy = process.env.CANVASROOM_TRUST_PROXY === '1' } = {}) {
+export function createCanvasroomServer({ root = projectRoot, boardsDir, authConfig = loadAuthConfig(), secureCookie = process.env.CANVASROOM_SECURE_COOKIE !== '0', trustProxy = process.env.CANVASROOM_TRUST_PROXY === '1', allowedOrigins = process.env.CANVASROOM_ALLOWED_ORIGINS ?? '' } = {}) {
+  const proxyOrigins = new Set(allowedOrigins.split(',').map(origin => origin.trim()).filter(Boolean));
+  for (const origin of proxyOrigins) {
+    const parsed = new URL(origin);
+    if (parsed.protocol !== 'https:' || parsed.origin !== origin) {
+      throw new Error('CANVASROOM_ALLOWED_ORIGINS must contain exact HTTPS origins');
+    }
+  }
   const resolvedRoot = path.resolve(root);
   const store = createBoardStore(boardsDir ?? boardsDirPath());
   const auth = createAuth(authConfig, { secure: secureCookie, trustProxy, recoveryStore: createRecoveryStore(store.dir) });
@@ -148,7 +155,11 @@ export function createCanvasroomServer({ root = projectRoot, boardsDir, authConf
         const origin = req.headers.origin;
         let sameOrigin = !origin;
         if (origin) {
-          try { sameOrigin = new URL(origin).host === req.headers.host; } catch { sameOrigin = false; }
+          try {
+            const parsed = new URL(origin);
+            sameOrigin = parsed.origin === origin &&
+              (parsed.host === req.headers.host || proxyOrigins.has(origin));
+          } catch { sameOrigin = false; }
         }
         if (req.headers['sec-fetch-site'] === 'cross-site' || !sameOrigin) {
           return sendJson(res, 403, { error: 'Cross-origin writes are not allowed' });

@@ -87,6 +87,8 @@ docker compose up -d --build
 
 飞牛 NAS 的 `admin` 用户若无 Docker 权限，以上 Docker 命令需加 `sudo`。打开 `https://evantra.cloud:4173/`，填写白板账号和专用密码。旧 `http://` 地址不再提供白板。
 
+如果外层反向代理为了匹配内部 HTTPS 入口而改写了 `Host`，在本机 `compose.override.yaml` 的 `designboard.environment` 里设置 `CANVASROOM_ALLOWED_ORIGINS`，添加浏览器实际访问的完整 HTTPS 来源，例如 `https://board.evantra.cloud:8443`。多个来源用逗号分隔，每项仅填写协议、主机和端口。应用仍拒绝来自其他站点的写入。
+
 会话使用随机令牌和 `HttpOnly; Secure; SameSite=Strict` Cookie，不存入浏览器 localStorage；会话最长 12 小时，关闭浏览器会话或重启后端后需要重新登录。退出登录立即撤销当前会话。连续五次错误登录会限制该来源 15 分钟。单账号登录者仍共享全部画布，没有按用户划分的画布权限。
 
 会话过期时，白板会显示保存错误并保留当前编辑内容，可以先导出 JSON，再回首页重新登录，不会自动切换成浏览器本地保存。
