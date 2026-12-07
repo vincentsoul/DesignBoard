@@ -11,7 +11,7 @@
 <body>
   <header class="site-header">
     <a class="brand" href="/" aria-label="DesignBoard 首页"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>DesignBoard<span class="brand-tag">你的灵感空间</span></a>
-    <div id="account" hidden><span id="account-name"></span><button id="logout-button" class="quiet">退出登录</button></div>
+    <div id="account" hidden><span id="account-name"></span><button id="manage-recovery" type="button" class="quiet">恢复码</button><button id="logout-button" class="quiet">退出登录</button></div>
   </header>
   <p id="boot-status" class="boot-status" role="status">正在打开你的空间…</p>
   <main id="login-view" class="login-layout" hidden>
@@ -44,11 +44,25 @@
     <div id="board-grid" class="board-grid"></div>
     <div id="empty-state" class="empty-state" hidden><span aria-hidden="true">＋</span><h2 id="empty-title">第一张白板，从这里开始</h2><p id="empty-copy" class="muted">点击“新建白板”，记录你的第一个想法。</p></div>
   </main>
+  <dialog id="recovery-dialog" aria-labelledby="recovery-title">
+    <form id="recovery-form">
+      <div class="dialog-heading"><h2 id="recovery-title">账号恢复码</h2><button id="close-recovery" type="button" class="quiet" aria-label="关闭">×</button></div>
+      <p>生成 8 个一次性恢复码。忘记密码时，在登录页输入任意一个未使用的码。</p>
+      <p id="recovery-status" role="status"></p>
+      <p class="muted">新生成的一组会替换旧组。请在关闭本窗口前下载，或复制到密码管理器。恢复码只显示这一次。</p>
+      <p id="recovery-error" class="error" role="alert"></p>
+      <div id="recovery-result" hidden>
+        <label for="recovery-list">本次生成的恢复码（每行一个）</label>
+        <textarea id="recovery-list" rows="8" wrap="off" spellcheck="false" readonly></textarea>
+        <button id="download-recovery" type="button" class="quiet">下载恢复码</button>
+      </div>
+      <button id="issue-recovery" type="submit" class="primary" disabled>生成一组恢复码</button>
+    </form>
+  </dialog>
   <dialog id="reset-dialog" aria-labelledby="reset-title">
     <form id="reset-form">
       <div class="dialog-heading"><h2 id="reset-title">重置密码</h2><button id="close-reset" type="button" class="quiet" aria-label="关闭">×</button></div>
-      <p class="muted">在飞牛 NAS 的 <code>/home/admin/designboard</code> 目录执行下方命令生成恢复码。恢复码有效期为 15 分钟，仅可使用一次。</p>
-      <pre><code>sudo docker compose exec designboard node src/auth-recovery.mjs issue</code></pre>
+      <p class="muted">输入之前保存的一次性恢复码。也可以使用 NAS 管理员签发的临时恢复码，临时码有效期为 15 分钟。</p>
       <label for="recovery-code">恢复码</label><input id="recovery-code" type="password" autocomplete="off" maxlength="43" required />
       <label for="reset-password">新密码（至少 8 个字符）</label><input id="reset-password" type="password" autocomplete="new-password" minlength="8" maxlength="256" required />
       <label for="confirm-password">再次输入新密码</label><input id="confirm-password" type="password" autocomplete="new-password" minlength="8" maxlength="256" required />

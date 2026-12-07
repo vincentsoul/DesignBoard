@@ -78,6 +78,69 @@ $('#login-form').addEventListener('submit', async (event) => {
 $('#toggle-password').addEventListener('click', () => {
   const visible = $('#password').type === 'password'; $('#password').type = visible ? 'text' : 'password'; $('#toggle-password').textContent = visible ? '隐藏' : '显示'; $('#toggle-password').setAttribute('aria-label', visible ? '隐藏密码' : '显示密码'); $('#toggle-password').setAttribute('aria-pressed', String(visible));
 });
+const recoveryDialog = $('#recovery-dialog');
+const recoveryList = $('#recovery-list');
+const recoveryResult = $('#recovery-result');
+const recoveryButton = $('#issue-recovery');
+const recoveryStatus = $('#recovery-status');
+const recoveryError = $('#recovery-error');
+const recoveryEndpoint = '/api/auth/recovery-codes';
+let recoveryRemaining = 0;
+
+$('#manage-recovery').addEventListener('click', async () => {
+  recoveryDialog.showModal();
+  recoveryButton.disabled = true;
+  recoveryStatus.textContent = '正在读取…';
+  try {
+    ({ remaining: recoveryRemaining } = await api(recoveryEndpoint));
+    if (!recoveryDialog.open) return;
+    recoveryStatus.textContent = `剩余 ${recoveryRemaining} 个可用恢复码。`;
+    recoveryButton.disabled = false;
+  } catch (error) {
+    recoveryStatus.textContent = '';
+    recoveryError.textContent = error.message;
+  }
+});
+
+$('#close-recovery').addEventListener('click', () => recoveryDialog.close());
+recoveryDialog.addEventListener('close', () => {
+  recoveryList.value = '';
+  recoveryResult.hidden = true;
+  recoveryError.textContent = '';
+});
+recoveryDialog.addEventListener('cancel', event => {
+  if ($('#close-recovery').disabled) event.preventDefault();
+});
+$('#recovery-form').addEventListener('submit', async event => {
+  event.preventDefault();
+  if (recoveryRemaining && !window.confirm('生成新的一组后，之前保存的恢复码将全部失效。继续生成？')) return;
+  recoveryButton.disabled = true;
+  $('#close-recovery').disabled = true;
+  recoveryError.textContent = '';
+  try {
+    const { codes } = await api(recoveryEndpoint, 'POST', {});
+    recoveryRemaining = codes.length;
+    recoveryStatus.textContent = `已生成 ${recoveryRemaining} 个恢复码，请现在保存。`;
+    recoveryList.value = codes.join('\n');
+    recoveryResult.hidden = false;
+    recoveryList.focus();
+  } catch (error) {
+    recoveryError.textContent = error.message;
+  } finally {
+    recoveryButton.disabled = false;
+    $('#close-recovery').disabled = false;
+  }
+});
+$('#download-recovery').addEventListener('click', () => {
+  const content = 'DesignBoard 一次性恢复码\n' + location.origin + '\n每个恢复码只能使用一次，请私密保存。\n\n' + recoveryList.value + '\n';
+  const url = URL.createObjectURL(new Blob([content], { type: 'text/plain;charset=utf-8' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'DesignBoard-恢复码.txt';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+
 const resetDialog = $('#reset-dialog');
 const resetForm = $('#reset-form');
 const resetSubmit = $('#reset-submit');

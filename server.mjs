@@ -181,6 +181,15 @@ export function createCanvasroomServer({ root = projectRoot, boardsDir, authConf
         if (pathname === '/lenneth-map' || pathname === '/lenneth-map/' || pathname === '/lenneth-map/index.html' || pathname === '/prototypes/lenneth-map/index.html' || pathname === '/editor.html' || pathname === '/mvmap' || pathname === '/mvmap/' || pathname === '/mvmap/index.html' || pathname === '/prototypes/mvmap-zh/index.html') { res.writeHead(302, { location: '/', 'cache-control': 'no-store' }).end(); return; }
         if (pathname.startsWith('/api/')) return sendJson(res, 401, { error: '请先登录' });
       }
+      if (pathname === '/api/auth/recovery-codes') {
+        if (!auth) return sendJson(res, 404, { error: '密码恢复未启用' });
+        if (req.method === 'GET') return sendJson(res, 200, auth.recoveryStatus());
+        if (req.method !== 'POST') return sendJson(res, 405, { error: 'Method not allowed' });
+        await readJsonBody(req, 1024);
+        if (!auth.user(req)) return sendJson(res, 401, { error: '请先登录' });
+        const { status, ...result } = auth.issueRecoveryCodes();
+        return sendJson(res, status, result);
+      }
       if (pathname === '/lenneth-map' || pathname === '/lenneth-map/index.html' || pathname === '/prototypes/lenneth-map/index.html') { res.writeHead(302, { location: '/lenneth-map/' }).end(); return; }
       if (pathname === '/mvmap' || pathname === '/mvmap/index.html' || pathname === '/prototypes/mvmap-zh/index.html') { res.writeHead(302, { location: '/mvmap/' }).end(); return; }
       if (pathname === '/level-design' || pathname === '/prototypes/level-design/index.html') {

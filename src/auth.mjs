@@ -77,6 +77,20 @@ export function createAuth(config, { secure = true, trustProxy = false, recovery
       res.setHeader('Set-Cookie', cookie(value));
       return { status: 200, username: config.username };
     },
+    recoveryStatus() {
+      return { remaining: password.recoveryHashes?.length ?? 0 };
+    },
+    issueRecoveryCodes() {
+      if (resetting) return { status: 409, error: '密码正在重置，请稍后重试' };
+      const codes = Array.from({ length: 8 }, () => randomBytes(32).toString('base64url'));
+      const record = {
+        salt: password.salt, passwordHash: password.passwordHash, usedCodeHash: password.usedCodeHash,
+        recoveryHashes: codes.map(hashRecoveryCode),
+      };
+      recoveryStore.savePassword(record);
+      password = record;
+      return { status: 200, codes };
+    },
     async reset(res, body) {
       if (!recoveryStore) return { status: 404, error: '密码恢复未启用' };
       if (typeof body?.code !== 'string' || !recoveryCodePattern.test(body.code) ||
@@ -86,19 +100,26 @@ export function createAuth(config, { secure = true, trustProxy = false, recovery
       if (resetting) return { status: 409, error: '另一条重置请求正在处理，请稍后重试' };
       const hash = hashRecoveryCode(body.code);
       const invalidCode = { status: 401, error: '恢复码无效、已过期或已使用' };
-      const codeMatches = () => {
+      const match = () => {
+        if (password.recoveryHashes?.includes(hash)) return 'saved';
         const code = recoveryStore.readCode();
-        return code && typeof code.hash === 'string' && /^[a-f0-9]{64}$/.test(code.hash) &&
-          Number.isSafeInteger(code.expiresAt) && code.expiresAt > Date.now() && password.usedCodeHash !== hash &&
-          timingSafeEqual(Buffer.from(hash, 'hex'), Buffer.from(code.hash, 'hex'));
+        if (code && typeof code.hash === 'string' && /^[a-f0-9]{64}$/.test(code.hash) &&
+            Number.isSafeInteger(code.expiresAt) && code.expiresAt > Date.now() && password.usedCodeHash !== hash &&
+            timingSafeEqual(Buffer.from(hash, 'hex'), Buffer.from(code.hash, 'hex'))) return 'temporary';
+        return null;
       };
-      if (!codeMatches()) return invalidCode;
+      if (!match()) return invalidCode;
       resetting = true;
       try {
         const salt = randomBytes(32).toString('hex');
         const passwordHash = (await derive(body.password, salt, 64)).toString('hex');
-        if (!codeMatches()) return invalidCode;
-        const record = { salt, passwordHash, usedCodeHash: hash };
+        const kind = match();
+        if (!kind) return invalidCode;
+        const record = {
+          salt, passwordHash,
+          usedCodeHash: kind === 'temporary' ? hash : password.usedCodeHash,
+          recoveryHashes: (password.recoveryHashes ?? []).filter(value => value !== hash),
+        };
         recoveryStore.savePassword(record);
         password = record;
         sessions.clear();

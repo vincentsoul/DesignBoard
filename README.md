@@ -171,12 +171,14 @@ The tests cover the document model, board operations, the board file store, the 
 
 [调研与完整说明](prototypes/lenneth-map/manual.html)。数据存放在现有数据卷的 `lennethmap/` 子目录，复用既有登录和并发冲突保护，与白板及 MVMap 分开。
 
-### 忘记 DesignBoard 密码
+### DesignBoard 恢复码
 
-在 NAS 的 DesignBoard Compose 项目目录（当前部署为 `/home/admin/designboard`）执行：
+登录后点击页眉的「恢复码」，生成一组 8 个一次性恢复码。生成后立即下载或存入密码管理器，网页只显示一次。生成新的一组会替换旧组。忘记密码时点击登录页的「忘记密码」，输入任一未使用的码和至少 8 个字符的新密码。成功后会清除现有登录会话。
+
+首次恢复或恢复码用完时，NAS 管理员可在 DesignBoard Compose 项目目录（当前部署为 `/home/admin/designboard`）签发 15 分钟有效的单次临时码。
 
 ```sh
 sudo docker compose exec designboard node src/auth-recovery.mjs issue
 ```
 
-复制终端显示的恢复码，在登录页点击「忘记密码」，填入恢复码并设置至少 8 个字符的新密码。恢复码 15 分钟内有效且只能使用一次，生成新码会让上一个失效。密码重置会注销现有会话。新密码的哈希保存在数据卷的 `.auth-recovery/` 目录，随卷备份；恢复生产数据卷时也会还原该快照中的登录凭据状态。
+新密码和恢复码的哈希存放在数据卷的 `.auth-recovery/`。恢复数据卷快照也会还原快照中的凭据和恢复码状态。
