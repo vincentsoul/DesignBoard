@@ -50,8 +50,8 @@
       <p class="muted">在飞牛 NAS 的 <code>/home/admin/designboard</code> 目录执行下方命令生成恢复码。恢复码有效期为 15 分钟，仅可使用一次。</p>
       <pre><code>sudo docker compose exec designboard node src/auth-recovery.mjs issue</code></pre>
       <label for="recovery-code">恢复码</label><input id="recovery-code" type="password" autocomplete="off" maxlength="43" required />
-      <label for="reset-password">新密码（至少 12 个字符）</label><input id="reset-password" type="password" autocomplete="new-password" minlength="12" maxlength="256" required />
-      <label for="confirm-password">再次输入新密码</label><input id="confirm-password" type="password" autocomplete="new-password" minlength="12" maxlength="256" required />
+      <label for="reset-password">新密码（至少 8 个字符）</label><input id="reset-password" type="password" autocomplete="new-password" minlength="8" maxlength="256" required />
+      <label for="confirm-password">再次输入新密码</label><input id="confirm-password" type="password" autocomplete="new-password" minlength="8" maxlength="256" required />
       <p id="reset-error" class="error" role="alert"></p>
       <button id="reset-submit" class="primary" type="submit">重置密码</button>
     </form>

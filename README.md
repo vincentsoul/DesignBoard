@@ -179,4 +179,4 @@ The tests cover the document model, board operations, the board file store, the 
 sudo docker compose exec designboard node src/auth-recovery.mjs issue
 ```
 
-复制终端显示的恢复码，在登录页点击「忘记密码」，填入恢复码并设置至少 12 个字符的新密码。恢复码 15 分钟内有效且只能使用一次，生成新码会让上一个失效。密码重置会注销现有会话。新密码的哈希保存在数据卷的 `.auth-recovery/` 目录，随卷备份；恢复生产数据卷时也会还原该快照中的登录凭据状态。
+复制终端显示的恢复码，在登录页点击「忘记密码」，填入恢复码并设置至少 8 个字符的新密码。恢复码 15 分钟内有效且只能使用一次，生成新码会让上一个失效。密码重置会注销现有会话。新密码的哈希保存在数据卷的 `.auth-recovery/` 目录，随卷备份；恢复生产数据卷时也会还原该快照中的登录凭据状态。

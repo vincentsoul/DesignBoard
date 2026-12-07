@@ -80,8 +80,8 @@ export function createAuth(config, { secure = true, trustProxy = false, recovery
     async reset(res, body) {
       if (!recoveryStore) return { status: 404, error: '密码恢复未启用' };
       if (typeof body?.code !== 'string' || !recoveryCodePattern.test(body.code) ||
-          typeof body.password !== 'string' || body.password.length < 12 || body.password.length > 256 || !body.password.trim()) {
-        return { status: 400, error: '请输入有效的恢复码和 12–256 字符的新密码' };
+          typeof body.password !== 'string' || body.password.length < 8 || body.password.length > 256 || !body.password.trim()) {
+        return { status: 400, error: '请输入有效的恢复码和 8–256 字符的新密码' };
       }
       if (resetting) return { status: 409, error: '另一条重置请求正在处理，请稍后重试' };
       const hash = hashRecoveryCode(body.code);
